@@ -46,6 +46,10 @@ Para compilar no Windows, use o wrapper do Gradle com um JDK 25 disponível.
 
 O `build` gera o JAR de produção e o JAR separado de integração em `build/libs/`. Os testes de cliente exigem um ambiente gráfico compatível. Veja o [guia do mod de teste](docs/teste-de-integracao.md) e as [decisões de economia](docs/decisoes-de-economia.md) para contexto adicional.
 
+## Uso de IA
+
+Este projeto foi desenvolvido com uso intenso de ferramentas de inteligência artificial (Claude Code e Codex) para escrever código, testes e documentação. As decisões de design, a direção e a revisão são do mantenedor. Mesmo com testes automatizados, o código pode conter erros, e os preços da economia ainda são hipóteses de balanceamento. Relate problemas pelo repositório.
+
 ## Licença e créditos
 
 **Criador do PovertyCraft original** — lukeyshrimp. Agradecemos a autorização para dar continuidade ao projeto e compartilhá-lo com a comunidade.

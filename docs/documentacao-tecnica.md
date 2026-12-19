@@ -1,6 +1,6 @@
 # Documentação técnica do PovertyCraft Reborn
 
-Esta referência descreve o comportamento da versão 0.2.0 conforme o código do projeto. O mod usa Fabric para Minecraft 26.4 e Java 25. A configuração efetiva de cada mundo pode variar com datapacks, mods e arquivos de compatibilidade.
+Esta referência descreve o comportamento da versão 0.2.1 conforme o código do projeto. O mod usa Fabric para Minecraft 26.4 e Java 25. A configuração efetiva de cada mundo pode variar com datapacks, mods e arquivos de compatibilidade.
 
 ## Estrutura
 

@@ -5,7 +5,8 @@
   "name": "PovertyCraft Reborn",
   "description": "A Minecraft economy mod focused on gathering, processing, and trading resources.",
   "authors": ["geanCarneiro"],
-  "contributors": ["lukeyshrimp (criador do PovertyCraft original)"],
+  "contributors": ["lukeyshrimp (creator of the original PovertyCraft)"],
+  "icon": "assets/povertycraft/icon.png",
   "contact": {
     "homepage": "https://github.com/geanCarneiro/povertycraft_reborn",
     "sources": "https://github.com/geanCarneiro/povertycraft_reborn",

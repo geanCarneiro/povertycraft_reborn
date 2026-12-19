@@ -1,5 +1,9 @@
 # Decisões de economia
 
+## Picareta: receita por uso (0.2.x)
+
+O alvo de compra da picareta deixou de supor um carvão por uso. A receita por uso mistura carvão e pedregulho na proporção da estimativa de oferta, 1 : `COMMON_TERRAIN_MULTIPLE` (4): `(carvão + 4 × pedregulho) ÷ 5`, e o alvo é `receita por uso × durabilidade ÷ 1,10`. Com carvão a $0,62 e pedregulho a $0,31, a picareta de madeira custa $19,95 (antes $33,25) e a de pedra $44,30. Só pedra não a paga (recupera cerca de 92%), e minérios mais valiosos que o carvão pagam. Machado, pá e enxada mantêm o alvo antigo (um carvão por uso). A picareta de diamante já supera o alvo pelos ingredientes. O `DerivedPriceCache` passou à versão 4. É uma hipótese de balanceamento para os testers.
+
 ## Preço de ferramentas (após a 0.1.14)
 
 O alvo de compra por durabilidade (`carvão × durabilidade ÷ 1,10`), antes restrito à picareta, vale também para machado, pá e enxada de madeira, pedra, cobre, ferro, diamante e netherita. O ouro de cada tipo tem piso igual ao da ferramenta de madeira correspondente. Assim, machado e pá de madeira passam de $0,48 e $0,24 para $33,25. O teste exige que pás e enxadas não se paguem com terra, como a picareta com pedregulho. O machado pode se pagar sozinho por decisão do usuário, mas com o preço atual 59 troncos ($25) ainda não cobrem seus $33,25.

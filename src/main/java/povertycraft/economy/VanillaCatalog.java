@@ -650,6 +650,13 @@ public final class VanillaCatalog {
         };
     }
 
+    private static BigDecimal pickaxeRevenuePerUse(long coal, Map<String, Long> basePrices) {
+        long cobblestone = basePrices.getOrDefault("minecraft:cobblestone", coal);
+        int terrain = VanillaYield.COMMON_TERRAIN_MULTIPLE;
+        return BigDecimal.valueOf(coal).add(BigDecimal.valueOf(cobblestone).multiply(BigDecimal.valueOf(terrain)))
+                .divide(BigDecimal.valueOf(1L + terrain), 10, RoundingMode.HALF_EVEN);
+    }
+
     private static Map<String, Long> toolPurchaseTargets(Map<String, Long> basePrices) {
         Long coal = basePrices.get("minecraft:coal");
         if (coal == null || coal <= 0) {
@@ -664,7 +671,10 @@ public final class VanillaCatalog {
                     continue;
                 }
                 int durability = new ItemStack(BuiltInRegistries.ITEM.getValue(id)).getMaxDamage();
-                long target = BigDecimal.valueOf(coal).multiply(BigDecimal.valueOf(durability))
+                // A pickaxe digs mostly common terrain, so its revenue per use mixes coal and cobblestone
+                // in the ratio of the supply estimate. Stone alone never pays for it, ores can.
+                BigDecimal perUse = "pickaxe".equals(kind) ? pickaxeRevenuePerUse(coal, basePrices) : BigDecimal.valueOf(coal);
+                long target = perUse.multiply(BigDecimal.valueOf(durability))
                         .divide(new BigDecimal("1.10"), 0, RoundingMode.DOWN).longValueExact();
                 targets.put(id.toString(), target);
             }

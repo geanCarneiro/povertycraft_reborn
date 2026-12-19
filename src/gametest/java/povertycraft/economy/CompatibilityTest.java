@@ -133,8 +133,9 @@ public final class CompatibilityTest {
         var catalog = VanillaCatalog.load(resources, directory.resolve("raw_prices.json"), packs);
         var apple = catalog.quote("minecraft:apple");
         var carved = catalog.quote("minecraft:carved_pumpkin");
+        // The pickaxe target follows the configured coal price (coal 100 and cobblestone 31: 59 uses x 44,8 / 1,10).
         if (apple.sell() != 100 || apple.buy() != 125 || !carved.source().contains("compat/")
-                || carved.sell() != 105 || catalog.quote("minecraft:wooden_pickaxe").buy() < 5000) {
+                || carved.sell() != 105 || catalog.quote("minecraft:wooden_pickaxe").buy() < 2300) {
             throw new AssertionError("Compatibility files did not affect the live catalog: " + apple + " / " + carved);
         }
         Path raw = directory.resolve("raw_prices.json");

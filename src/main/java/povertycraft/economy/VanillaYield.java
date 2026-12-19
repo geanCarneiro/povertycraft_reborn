@@ -295,9 +295,11 @@ final class VanillaYield {
         return Math.max(1, Math.min((long) CEILING_CENTS, Math.round(CEILING_CENTS / (1 + StrictMath.exp(-logit)))));
     }
 
+    /** The common terrain reference is this many times the coal supply. */
+    static final int COMMON_TERRAIN_MULTIPLE = 4;
+
     private static double commonScore(double coal) {
-        // The common terrain reference is four times the coal supply.
-        return coal * 4;
+        return coal * COMMON_TERRAIN_MULTIPLE;
     }
 
     private Map<String, Double> feature(JsonElement value, HashSet<Identifier> visiting) {

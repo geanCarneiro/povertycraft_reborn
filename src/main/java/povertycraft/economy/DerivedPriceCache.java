@@ -25,7 +25,7 @@ import java.util.TreeMap;
 
 /** Disposable cache of derived calculation stages. Raw world generation has its own cache. */
 final class DerivedPriceCache {
-    private static final String VERSION = "3";
+    private static final String VERSION = "4";
     /** Upper bound for any cached price: far above real prices, small enough to multiply by a stack without overflow. */
     static final long MAX_CACHED_CENTS = 1_000_000_000_000L;
     private static final Gson JSON = new GsonBuilder().create();

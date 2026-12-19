@@ -155,8 +155,10 @@ public final class MarketGameTest implements FabricClientGameTest {
                 for (var item : List.of(Items.WOODEN_PICKAXE, Items.STONE_PICKAXE, Items.DIAMOND_PICKAXE)) {
                     var stack = new ItemStack(item);
                     var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString();
-                    long target = stack.getMaxDamage() * 62L * 10 / 11;
-                    if (catalog.quote(id).buy() != target) {
+                    // Revenue per use: coal and cobblestone mixed by the supply ratio (1 : 4).
+                    long target = stack.getMaxDamage() * (62L + 4 * catalog.quote("minecraft:cobblestone").sell()) * 10 / (5 * 11);
+                    // The diamond pickaxe is already above the target through its ingredients.
+                    if (catalog.quote(id).buy() < target || (item != Items.DIAMOND_PICKAXE && catalog.quote(id).buy() != target)) {
                         throw new AssertionError(id + " expected purchase target " + target + ", got " + catalog.quote(id));
                     }
                     if (stack.getMaxDamage() * catalog.quote("minecraft:cobblestone").sell() >= catalog.quote(id).buy()) {

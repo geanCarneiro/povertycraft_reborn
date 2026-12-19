@@ -22,6 +22,10 @@
 - O JAR de integração é separado do de produção. Avise o usuário se a lógica de integração mudar e exigir a substituição do JAR de teste.
 - `../minecraft PovertyCraft Original` contém material de terceiros usado só como referência histórica. Não inclua seus JARs ou recursos neste repositório.
 
+## Releases
+
+- Notas de release e textos públicos ficam em inglês primeiro e português depois, no mesmo texto. Atualize os dois idiomas juntos, com o mesmo conteúdo, a cada release ou edição. O README e a documentação seguem em português por ora.
+
 ## Instruções gerais
 
 As regras gerais de colaboração ficam em `~/.claude/CLAUDE.md` (global do usuário). Mantenha neste arquivo apenas regras e fatos específicos do mod. Registre novas decisões confirmadas na documentação pertinente e atualize a memória quando necessário. Se a memória automática do Claude estiver habilitada, confira-a com `/memory` e evite duplicar ou contradizer estas instruções.

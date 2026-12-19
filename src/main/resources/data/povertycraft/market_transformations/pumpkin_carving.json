@@ -1,0 +1,9 @@
+{
+  "input": "minecraft:pumpkin",
+  "output": "minecraft:carved_pumpkin",
+  "tool": "minecraft:shears",
+  "damage": 1,
+  "loot_table": "minecraft:carve/pumpkin",
+  "loot_tool": "SHEARS",
+  "cap_byproducts": true
+}

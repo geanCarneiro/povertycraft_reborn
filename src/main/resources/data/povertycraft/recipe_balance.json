@@ -1,0 +1,34 @@
+{
+  "processing_bonus_percent": 5,
+  "utility_bonus_percent": 15,
+  "bucket_content_cents": {
+    "water_bucket": 1,
+    "milk_bucket": 100,
+    "lava_bucket": 100,
+    "powder_snow_bucket": 50,
+    "axolotl_bucket": 1500,
+    "tadpole_bucket": 150,
+    "sulfur_cube_bucket": 400
+  },
+  "utility_categories": ["equipment", "redstone"],
+  "utility_items": [
+    "minecraft:anvil",
+    "minecraft:barrel",
+    "minecraft:blast_furnace",
+    "minecraft:brewing_stand",
+    "minecraft:cartography_table",
+    "minecraft:chest",
+    "minecraft:crafter",
+    "minecraft:crafting_table",
+    "minecraft:enchanting_table",
+    "minecraft:fletching_table",
+    "minecraft:furnace",
+    "minecraft:grindstone",
+    "minecraft:hopper",
+    "minecraft:lectern",
+    "minecraft:loom",
+    "minecraft:smithing_table",
+    "minecraft:smoker",
+    "minecraft:stonecutter"
+  ]
+}

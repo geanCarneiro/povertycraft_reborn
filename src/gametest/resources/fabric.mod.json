@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "povertycraft-test",
+  "version": "1.0.0",
+  "name": "PovertyCraft integration test",
+  "environment": "client",
+  "entrypoints": {
+    "main": ["povertycraft.client.ShopTestContent"],
+    "fabric-client-gametest": ["povertycraft.client.MarketGameTest"]
+  },
+  "depends": {"povertycraft": "*", "fabric-client-gametest-api-v1": "*"}
+}

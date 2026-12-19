@@ -1,0 +1,67 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.19.7'
+}
+
+group = 'povertycraft'
+version = '0.1.14'
+
+loom {
+    splitEnvironmentSourceSets()
+    mods {
+        povertycraft {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+
+dependencies {
+    minecraft 'com.mojang:minecraft:26.4'
+    implementation 'net.fabricmc:fabric-loader:0.20.1'
+    implementation 'net.fabricmc.fabric-api:fabric-api:0.169.3+26.4'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') {
+        expand(version: project.version)
+    }
+}
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = 'povertycraft-test'
+        enableGameTests = false
+        enableClientGameTests = true
+    }
+}
+
+tasks.named('runClientGameTest', JavaExec) {
+    def backend = providers.gradleProperty('testGraphicsBackend').orNull
+    if (backend != null) {
+        args '--graphicsBackend', backend
+    }
+}
+
+def integrationTestMetadata = new groovy.json.JsonSlurper()
+        .parse(file('src/gametest/resources/fabric.mod.json'))
+
+def integrationTestModJar = tasks.register('integrationTestModJar', Jar) {
+    dependsOn tasks.named('gametestClasses')
+    archiveBaseName = 'povertycraft-integration-test'
+    archiveVersion = integrationTestMetadata.version
+    from(sourceSets.gametest.output)
+}
+
+tasks.named('assemble') {
+    dependsOn integrationTestModJar
+}
+
+tasks.named('jar', Jar) {
+    from('LICENSE')
+}

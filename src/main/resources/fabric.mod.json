@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "povertycraft",
+  "version": "${version}",
+  "name": "PovertyCraft Reborn",
+  "description": "A Minecraft economy mod focused on gathering, processing, and trading resources.",
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["povertycraft.PovertyCraft"],
+    "client": ["povertycraft.client.PovertyCraftClient"]
+  },
+  "mixins": ["povertycraft.mixins.json", {"config": "povertycraft.client.mixins.json", "environment": "client"}],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "fabric-api": ">=0.169.3",
+    "minecraft": "26.4",
+    "java": ">=25"
+  }
+}

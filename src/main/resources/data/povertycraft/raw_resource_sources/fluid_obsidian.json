@@ -1,0 +1,6 @@
+{
+  "item": "minecraft:obsidian",
+  "score": 200,
+  "replace": true,
+  "reason": "Water and lava interaction is implemented by fluid behavior."
+}

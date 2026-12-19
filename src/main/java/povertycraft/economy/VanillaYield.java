@@ -24,9 +24,12 @@ final class VanillaYield {
     private final Map<State, Map<String, Double>> dropCache = new java.util.HashMap<>();
     private final LootYield loot;
     private final double foliagePerTree, groundChance, trunkFactor, mobOpportunities, mobEffort;
-    private final double cropOpportunities, geodeBlocks, geodeClusters, chestEffort, fishingOpportunities, flowerOpportunities;
+    private final double cropOpportunities, geodeBlocks, geodeClusters, chestEffort, fishingOpportunities, instantBreakOpportunities;
     private final double foliageHarvests, geodeRegrowth, mobDropExponent;
     private final double archaeologyOpportunities, unlistedMobOpportunities, fungusStem, fungusHat;
+    private final double mobReferenceHealth, mobReferenceDamage, mobDifficultyMin, mobDifficultyMax, productDays;
+    /** Best supply estimate of each mob, used to value what it produces while alive. */
+    private final Map<String, Double> mobSupply = new java.util.HashMap<>();
 
     record Estimates(Map<String, Long> prices, Map<String, String> origins) {}
 
@@ -46,7 +49,7 @@ final class VanillaYield {
         geodeClusters = LootYield.number(rules.get("geode_clusters"), 8);
         chestEffort = LootYield.number(rules.get("chest_effort"), 16);
         fishingOpportunities = LootYield.number(rules.get("fishing_opportunities"), 128);
-        flowerOpportunities = LootYield.number(rules.get("flower_opportunities"), 256);
+        instantBreakOpportunities = LootYield.number(rules.get("instant_break_opportunities"), 256);
         foliageHarvests = LootYield.number(rules.get("foliage_harvests"), 512);
         geodeRegrowth = LootYield.number(rules.get("geode_regrowth"), 512);
         mobDropExponent = Math.clamp(LootYield.number(rules.get("mob_drop_exponent"), 0.3), 0.01, 1);
@@ -54,6 +57,11 @@ final class VanillaYield {
         unlistedMobOpportunities = LootYield.number(rules.get("unlisted_mob_opportunities"), 64);
         fungusStem = LootYield.number(rules.get("fungus_stem_blocks"), 8);
         fungusHat = LootYield.number(rules.get("fungus_hat_blocks"), 32);
+        mobReferenceHealth = Math.max(1, LootYield.number(rules.get("mob_reference_health"), 20));
+        mobReferenceDamage = Math.max(0, LootYield.number(rules.get("mob_reference_damage"), 3));
+        mobDifficultyMin = Math.max(0.01, LootYield.number(rules.get("mob_difficulty_min"), 0.5));
+        mobDifficultyMax = Math.max(mobDifficultyMin, LootYield.number(rules.get("mob_difficulty_max"), 100));
+        productDays = Math.max(0.01, LootYield.number(rules.get("mob_product_days"), 8));
     }
 
     static Estimates estimatePrices(ResourceManager resources, Set<String> recipeResults) {
@@ -108,7 +116,8 @@ final class VanillaYield {
             var unlisted = new TreeMap<String, Double>();
             drops.forEach((item, count) -> {
                 if (!knownSources.contains(item)) unlisted.put(item,
-                        (count < 1 ? StrictMath.pow(count, estimator.mobDropExponent) : count) * estimator.unlistedMobOpportunities);
+                        (count < 1 ? StrictMath.pow(count, estimator.mobDropExponent) : count) * estimator.unlistedMobOpportunities
+                                / estimator.difficulty(entity));
             });
             mergeScores(scores, origins, unlisted, "unlisted_mob:" + BuiltInRegistries.ENTITY_TYPE.getKey(entity));
         }
@@ -149,6 +158,28 @@ final class VanillaYield {
         estimator.loot.drops(fishing, LootYield.Tool.NORMAL, null).forEach((item, count) -> {
             if (!recipeResults.contains(item)) mergeScores(scores, origins, Map.of(item, count * estimator.fishingOpportunities), "fishing");
         });
+        // Products a mob generates while alive (eggs, scutes, sniffer digs) from declared tables.
+        for (var productEntry : documents(resources, "mob_products").entrySet()) {
+            var product = productEntry.getValue();
+            try {
+                var entityId = Identifier.parse(LootYield.string(product.get("entity")));
+                var table = Identifier.parse(LootYield.string(product.get("table")));
+                double perDay = LootYield.number(product.get("per_day"), 0);
+                if (!BuiltInRegistries.ENTITY_TYPE.containsKey(entityId) || perDay <= 0 || !Double.isFinite(perDay)) continue;
+                // A mob without natural spawn is limited by the item that brings it into the world.
+                double population = product.has("supply") ? LootYield.number(product.get("supply"), 0)
+                        : product.has("access_item") ? scores.getOrDefault(LootYield.string(product.get("access_item")), 0.0)
+                        : estimator.mobSupply.getOrDefault(entityId.toString(), 0.0);
+                if (population <= 0) continue;
+                double scale = population * perDay * estimator.productDays
+                        / estimator.difficulty(BuiltInRegistries.ENTITY_TYPE.getValue(entityId));
+                var yields = new TreeMap<String, Double>();
+                estimator.loot.drops(table, LootYield.Tool.NORMAL, null).forEach((item, count) -> yields.put(item, count * scale));
+                mergeScores(scores, origins, yields, "mob_product:" + productEntry.getKey());
+            } catch (RuntimeException exception) {
+                PovertyCraft.LOGGER.warn("Cannot read mob product {}: {}", productEntry.getKey(), exception.getMessage());
+            }
+        }
         // Apply declared sources last so replacements take precedence.
         for (var sourceEntry : documents(resources, "raw_resource_sources").entrySet()) {
             var source = sourceEntry.getValue();
@@ -165,6 +196,18 @@ final class VanillaYield {
         // Equivalent variants share the best observed source before applying the price curve.
         var families = ItemFamilies.load(resources);
         families.shareScores(scores, origins);
+        // A plant is valued by its fruit or stem. Its seed takes the product's value instead of an own supply.
+        if (rules.has("seed_products")) rules.getAsJsonObject("seed_products").entrySet().forEach(entry -> {
+            // A seed that only a mob can supply still limits the plant: the best accessible supply counts.
+            String seedOrigin = origins.getOrDefault(entry.getKey(), "");
+            Double seedScore = scores.get(entry.getKey());
+            if (seedOrigin.startsWith("mob_product:") && seedScore != null) scores.merge(entry.getValue().getAsString(), seedScore, Math::max);
+            Double product = scores.get(entry.getValue().getAsString());
+            if (product != null) {
+                scores.put(entry.getKey(), product);
+                origins.put(entry.getKey(), "seed_of:" + entry.getValue().getAsString());
+            }
+        });
         var familyRecipeResults = recipeResults.stream().map(families::priceKey)
                 .collect(java.util.stream.Collectors.toUnmodifiableSet());
 
@@ -195,6 +238,16 @@ final class VanillaYield {
         origins.keySet().retainAll(prices.keySet());
         long fallback = origins.values().stream().filter("fallback:common"::equals).count();
         PovertyCraft.LOGGER.info("Raw prices: {} entries, {} using the common fallback", prices.size(), fallback);
+        // Audit: an item at the ceiling is either truly scarce or a source the model does not recognize.
+        var atCeiling = new TreeMap<String, java.util.List<String>>();
+        prices.forEach((item, price) -> {
+            if (price >= (long) CEILING_CENTS) {
+                String origin = origins.getOrDefault(item, "?");
+                atCeiling.computeIfAbsent(origin.contains(":") ? origin.substring(0, origin.indexOf(':')) : origin,
+                        key -> new java.util.ArrayList<>()).add(item);
+            }
+        });
+        atCeiling.forEach((origin, items) -> PovertyCraft.LOGGER.info("Ceiling audit: {} items from '{}': {}", items.size(), origin, items));
         return new Estimates(prices, origins);
     }
 
@@ -416,11 +469,16 @@ final class VanillaYield {
 
     private void addProvider(Map<String, Double> out, JsonElement provider, double count) {
         states(provider).forEach((state, weight) -> {
-            double effort = BuiltInRegistries.BLOCK.containsKey(state.block())
-                    && BuiltInRegistries.BLOCK.getValue(state.block()).builtInRegistryHolder().is(net.minecraft.tags.BlockTags.SMALL_FLOWERS)
-                    ? flowerOpportunities : 1;
+            // Blocks that break instantly (flowers, grass, ferns, any modded plant) cost almost no effort per unit.
+            double effort = instantBreak(state.block()) ? instantBreakOpportunities : 1;
             LootYield.add(out, blockDrops(state), count * weight * effort);
         });
+    }
+
+    private static boolean instantBreak(Identifier block) {
+        return BuiltInRegistries.BLOCK.containsKey(block)
+                && BuiltInRegistries.BLOCK.getValue(block).defaultBlockState()
+                        .getDestroySpeed(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO) == 0f;
     }
 
     private void addRenewableProvider(Map<String, Double> out, JsonElement provider, double count, double harvests) {
@@ -462,6 +520,19 @@ final class VanillaYield {
         spawnScores(spawns, scores);
     }
 
+    /** Effort to deal with a mob, relative to the reference mob (a zombie), from its registry attributes. */
+    private double difficulty(net.minecraft.world.entity.EntityType<?> type) {
+        if (!net.minecraft.world.entity.ai.attributes.DefaultAttributes.hasSupplier(type)) return 1;
+        @SuppressWarnings("unchecked")
+        var living = (net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.LivingEntity>) type;
+        var supplier = net.minecraft.world.entity.ai.attributes.DefaultAttributes.getSupplier(living);
+        double health = supplier.getBaseValue(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        double damage = supplier.hasAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)
+                ? supplier.getBaseValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) : 0;
+        double value = health * (1 + damage / 10) / (mobReferenceHealth * (1 + mobReferenceDamage / 10));
+        return Double.isFinite(value) ? Math.clamp(value, mobDifficultyMin, mobDifficultyMax) : 1;
+    }
+
     private void spawnScores(JsonObject spawns, Map<String, Double> scores) {
         for (var category : spawns.entrySet()) {
             if (!category.getValue().isJsonArray()) continue;
@@ -480,7 +551,9 @@ final class VanillaYield {
                 if (table.isEmpty()) continue;
                 double count = LootYield.number(entry.get("count"), 1);
                 double probability = LootYield.number(entry.get("weight"), 1) / total;
-                double factor = mobOpportunities * probability * count / (1 + mobEffort * count);
+                double factor = mobOpportunities * probability * count / (1 + mobEffort * count)
+                        / difficulty(BuiltInRegistries.ENTITY_TYPE.getValue(id));
+                mobSupply.merge(id.toString(), factor, Math::max);
                 var drops = loot.drops(table.get().identifier(), LootYield.Tool.NORMAL, null);
                 // Smooth rare secondary drops before applying the steep price curve.
                 drops.replaceAll((item, amount) -> amount < 1 ? StrictMath.pow(amount, mobDropExponent) : amount);

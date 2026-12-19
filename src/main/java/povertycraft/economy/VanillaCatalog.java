@@ -507,7 +507,7 @@ public final class VanillaCatalog {
         var targets = new TreeMap<String, Long>();
         var targetReferences = new TreeMap<>(rawPrices);
         overrides.forEach((item, price) -> targetReferences.put(item, price.sell()));
-        pickaxePurchaseTargets(targetReferences).forEach((item, price) -> targets.merge(families.priceKey(item), price, Math::max));
+        toolPurchaseTargets(targetReferences).forEach((item, price) -> targets.merge(families.priceKey(item), price, Math::max));
         addConfiguredTransformations(resources, balance, compatibility.transformations(), recipes);
         long prepared = System.nanoTime();
         var derivedCache = rawCache == null ? null : rawCache.resolveSibling("derived_prices.json");
@@ -650,32 +650,34 @@ public final class VanillaCatalog {
         };
     }
 
-    private static Map<String, Long> pickaxePurchaseTargets(Map<String, Long> basePrices) {
+    private static Map<String, Long> toolPurchaseTargets(Map<String, Long> basePrices) {
         Long coal = basePrices.get("minecraft:coal");
         if (coal == null || coal <= 0) {
             return Map.of();
         }
         var targets = new TreeMap<String, Long>();
-        for (String name : List.of("wooden_pickaxe", "stone_pickaxe", "copper_pickaxe", "iron_pickaxe",
-                "diamond_pickaxe", "netherite_pickaxe")) {
-            var id = Identifier.withDefaultNamespace(name);
-            if (!BuiltInRegistries.ITEM.containsKey(id)) {
-                continue;
+        // The same durability-based target applies to every harvesting tool kind.
+        for (String kind : List.of("pickaxe", "axe", "shovel", "hoe")) {
+            for (String material : List.of("wooden", "stone", "copper", "iron", "diamond", "netherite")) {
+                var id = Identifier.withDefaultNamespace(material + "_" + kind);
+                if (!BuiltInRegistries.ITEM.containsKey(id)) {
+                    continue;
+                }
+                int durability = new ItemStack(BuiltInRegistries.ITEM.getValue(id)).getMaxDamage();
+                long target = BigDecimal.valueOf(coal).multiply(BigDecimal.valueOf(durability))
+                        .divide(new BigDecimal("1.10"), 0, RoundingMode.DOWN).longValueExact();
+                targets.put(id.toString(), target);
             }
-            int durability = new ItemStack(BuiltInRegistries.ITEM.getValue(id)).getMaxDamage();
-            long target = BigDecimal.valueOf(coal).multiply(BigDecimal.valueOf(durability))
-                    .divide(new BigDecimal("1.10"), 0, RoundingMode.DOWN).longValueExact();
-            targets.put(id.toString(), target);
-        }
-        // Gold has the same mining level as wood. Keep its ingredient-based
-        // price at least as high as the wooden pickaxe, so cheap gold cannot
-        // bypass the initial progression or finance itself with stone.
-        var goldId = Identifier.withDefaultNamespace("golden_pickaxe");
-        Long woodTarget = targets.get("minecraft:wooden_pickaxe");
-        if (woodTarget != null && BuiltInRegistries.ITEM.containsKey(goldId)) {
-            int goldDurability = new ItemStack(BuiltInRegistries.ITEM.getValue(goldId)).getMaxDamage();
-            long stoneRevenue = Math.multiplyExact((long) goldDurability, basePrices.getOrDefault("minecraft:cobblestone", 0L));
-            targets.put(goldId.toString(), Math.max(woodTarget, Math.addExact(stoneRevenue, 1)));
+            // Gold has the same mining level as wood. Keep its ingredient-based
+            // price at least as high as the wooden tool, so cheap gold cannot
+            // bypass the initial progression or finance itself with stone.
+            var goldId = Identifier.withDefaultNamespace("golden_" + kind);
+            Long woodTarget = targets.get("minecraft:wooden_" + kind);
+            if (woodTarget != null && BuiltInRegistries.ITEM.containsKey(goldId)) {
+                int goldDurability = new ItemStack(BuiltInRegistries.ITEM.getValue(goldId)).getMaxDamage();
+                long stoneRevenue = Math.multiplyExact((long) goldDurability, basePrices.getOrDefault("minecraft:cobblestone", 0L));
+                targets.put(goldId.toString(), Math.max(woodTarget, Math.addExact(stoneRevenue, 1)));
+            }
         }
         return targets;
     }

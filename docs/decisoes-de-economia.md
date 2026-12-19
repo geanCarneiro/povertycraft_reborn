@@ -1,5 +1,27 @@
 # Decisões de economia
 
+## Preço de ferramentas (após a 0.1.14)
+
+O alvo de compra por durabilidade (`carvão × durabilidade ÷ 1,10`), antes restrito à picareta, vale também para machado, pá e enxada de madeira, pedra, cobre, ferro, diamante e netherita. O ouro de cada tipo tem piso igual ao da ferramenta de madeira correspondente. Assim, machado e pá de madeira passam de $0,48 e $0,24 para $33,25. O teste exige que pás e enxadas não se paguem com terra, como a picareta com pedregulho. O machado pode se pagar sozinho por decisão do usuário, mas com o preço atual 59 troncos ($25) ainda não cobrem seus $33,25.
+
+## Diagnóstico do estimador de recursos (após a 0.1.14)
+
+O estimador registra em log, uma vez por tipo, as condições de saque que não modela (hoje `damage_source_properties`, `entity_properties` e `location_check`), que continuam contando como nunca satisfeitas. Uma auditoria de teto lista, por origem, os itens do estágio bruto que chegaram a $5.000,00. Itens de baú e famílias aparecem nela, mas receitas derivadas recalculam muitos deles depois. Os preços não foram alterados por esse diagnóstico.
+
+## Plantas de quebra instantânea (algoritmo `natural-supply-11`)
+
+O fator de esforço (`instant_break_opportunities`, 256 em `raw_rules.json`) deixou de valer só para `SMALL_FLOWERS` e passou a valer para qualquer bloco de dureza zero colocado pela geração do mundo, inclusive de outros mods. Capim, samambaia, plantas altas, vitória-régia e similares caem de dezenas ou milhares de dólares para centavos, mantendo a ordem de raridade entre eles. As fontes de cultivo e renováveis com `factor` manual não recebem o fator.
+
+Uma planta vale pelo fruto ou pelo caule, e não pela semente. `seed_products` em `raw_rules.json` liga cada semente ao seu produto (trigo, beterraba, torchflower, pitcher plant). A semente passa a ter exatamente a pontuação do produto. Sementes de abóbora e melancia ficam fora porque o produto é um caule que não se consome. `item_families.json` iguala `tall_grass` a `short_grass` e `large_fern` a `fern`, itens que só existiam em baús. Os fatores manuais da torchflower e da pitcher plant (sniffer) foram mantidos, mas agora a melhor oferta acessível vale: se a semente só vem de um produto de mob, ela também limita a planta.
+
+## Drops de mobs (algoritmo `natural-supply-12`)
+
+A oferta de qualquer drop de mob, por morte ou por produto gerado, é dividida pelo esforço do mob: `vida × (1 + dano ÷ 10)` relativo ao zumbi (20 de vida, 3 de dano), limitado entre `mob_difficulty_min` (0,5) e `mob_difficulty_max` (100). Os atributos vêm do registro, então valem para mods. Mobs sem lista de spawn usam `unlisted_mob_opportunities` (128, antes 64).
+
+Os produtos gerados em vida ficam em `data/<namespace>/mob_products/<nome>.json`, com `entity`, `table` (tabela de saque), `per_day` e, opcionalmente, `supply` (população fixa) ou `access_item` (população tomada da oferta de um item). A oferta do produto é `população × per_day × mob_product_days (8) × chance na tabela ÷ esforço`. Há arquivos para galinha (ovo), tatu, tartaruga, panda e sniffer. As taxas diárias, o `supply` do sniffer e os 8 dias são hipóteses de balanceamento à espera de testes de jogadores. A seleção de variante da galinha (`entity_properties` só com componentes) não limita o ovo.
+
+Preços medidos (revenda): ovo $0,12, blaze rod $8,51, ender pearl $2,20, gunpowder $0,48, phantom membrane $45,01, totem $40,94, casca de shulker $106,79, breeze rod $28,33, torchflower e pitcher plant $608,81 (antes $5.000), catalisador de sculk no teto. O esforço não considera ataque à distância, por isso a ghast tear ($0,53) ficou barata.
+
 ## Regras de coleta por ferramenta (após a 0.1.14)
 
 No survival, além dos troncos (machado), blocos da tag de picareta que exigem a ferramenta correta para dropar (pedra, minérios e similares) só podem ser quebrados com a ferramenta e o nível adequados. A regra usa `Player.hasCorrectToolForDrops` e é verificada no cliente e no servidor. O criativo permanece livre. Terra, areia, folhas e demais blocos não mudam.

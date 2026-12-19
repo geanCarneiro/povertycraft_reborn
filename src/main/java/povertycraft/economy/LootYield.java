@@ -139,7 +139,7 @@ final class LootYield {
             return switch (value.getAsString()) {
                 case "minecraft:tool/can_silk_touch" -> tool == Tool.SILK ? 1 : 0;
                 case "minecraft:tool/can_shear" -> tool == Tool.SHEARS ? 1 : 0;
-                default -> 0;
+                default -> unknown(value.getAsString());
             };
         }
         var rule = value.getAsJsonObject();
@@ -180,8 +180,23 @@ final class LootYield {
                 }
                 yield p;
             }
-            default -> 0;
+            // Variant selection by entity components (chicken egg colour) does not limit what the mob can produce.
+            case "minecraft:entity_properties" -> {
+                var predicate = rule.getAsJsonObject("predicate");
+                yield predicate != null && predicate.keySet().equals(java.util.Set.of("minecraft:components")) ? 1 : unknown(type);
+            }
+            default -> unknown(type);
         };
+    }
+
+    private static final java.util.Set<String> UNKNOWN_CONDITIONS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** Unrecognized conditions keep their old value of zero, but are reported once per type. */
+    private static double unknown(String type) {
+        if (UNKNOWN_CONDITIONS.add(type)) {
+            povertycraft.PovertyCraft.LOGGER.warn("Loot condition '{}' is not modelled and counts as never satisfied", type);
+        }
+        return 0;
     }
 
     static double number(JsonElement value, double fallback) {

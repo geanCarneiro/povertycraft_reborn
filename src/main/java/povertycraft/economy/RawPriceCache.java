@@ -23,7 +23,7 @@ import java.util.TreeMap;
 /** Disposable server-side cache of raw prices only. Derived prices are never read from it. */
 final class RawPriceCache {
     private static final String FORMAT = "3";
-    private static final String ALGORITHM = "natural-supply-10";
+    private static final String ALGORITHM = "natural-supply-12";
     private static final com.google.gson.Gson JSON = new GsonBuilder().setPrettyPrinting().create();
 
     private RawPriceCache() {}
@@ -53,7 +53,7 @@ final class RawPriceCache {
         part(digest, FORMAT);
         part(digest, ALGORITHM);
         var files = new TreeMap<net.minecraft.resources.Identifier, net.minecraft.server.packs.resources.Resource>();
-        for (String directory : new String[]{"worldgen", "loot_table", "tags", "recipe", "raw_resource_sources", "market_transformations"}) {
+        for (String directory : new String[]{"worldgen", "loot_table", "tags", "recipe", "raw_resource_sources", "market_transformations", "mob_products"}) {
             files.putAll(resources.listResources(directory, id -> id.getPath().endsWith(".json")));
         }
         resources.getResource(PovertyCraft.id("raw_rules.json")).ifPresent(resource -> files.put(PovertyCraft.id("raw_rules.json"), resource));

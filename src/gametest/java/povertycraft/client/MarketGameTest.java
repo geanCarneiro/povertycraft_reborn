@@ -163,6 +163,44 @@ public final class MarketGameTest implements FabricClientGameTest {
                         throw new AssertionError(id + " can pay for itself with cobblestone");
                     }
                 }
+                for (var item : List.of(Items.WOODEN_AXE, Items.STONE_AXE, Items.IRON_AXE, Items.WOODEN_SHOVEL, Items.STONE_SHOVEL,
+                        Items.DIAMOND_SHOVEL, Items.WOODEN_HOE, Items.IRON_HOE)) {
+                    var stack = new ItemStack(item);
+                    var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString();
+                    long target = stack.getMaxDamage() * 62L * 10 / 11;
+                    if (catalog.quote(id).buy() < target) {
+                        throw new AssertionError(id + " is cheaper than its purchase target " + target + ": " + catalog.quote(id));
+                    }
+                    // Only the axe may finance itself; shovels and hoes follow the pickaxe rule.
+                    if (!id.endsWith("_axe") && stack.getMaxDamage() * catalog.quote("minecraft:dirt").sell() >= catalog.quote(id).buy()) {
+                        throw new AssertionError(id + " can pay for itself with dirt");
+                    }
+                }
+                for (String plant : List.of("rose_bush", "lilac", "peony", "short_grass", "fern", "lily_pad", "sunflower")) {
+                    var quote = catalog.quote("minecraft:" + plant);
+                    if (quote == null || quote.sell() >= 10_000) {
+                        throw new AssertionError("Instant-break plant " + plant + " is overpriced: " + quote);
+                    }
+                }
+                if (catalog.quote("minecraft:wheat_seeds").sell() != catalog.quote("minecraft:wheat").sell()
+                        || catalog.quote("minecraft:tall_grass").sell() != catalog.quote("minecraft:short_grass").sell()
+                        || catalog.quote("minecraft:large_fern").sell() != catalog.quote("minecraft:fern").sell()) {
+                    throw new AssertionError("Seeds and tall plants must take the price of their product");
+                }
+                // Mob drops follow the effort to deal with the mob, including what it produces alive.
+                long blazeRod = catalog.quote("minecraft:blaze_rod").sell();
+                if (blazeRod <= catalog.quote("minecraft:gunpowder").sell()
+                        || catalog.quote("minecraft:sculk_catalyst").sell() <= catalog.quote("minecraft:totem_of_undying").sell()
+                        || catalog.quote("minecraft:egg").sell() >= blazeRod
+                        || catalog.quote("minecraft:torchflower").sell() >= 500_000
+                        || catalog.quote("minecraft:torchflower").sell() <= catalog.quote("minecraft:poppy").sell() * 100
+                        || catalog.quote("minecraft:totem_of_undying").sell() >= 500_000) {
+                    throw new AssertionError("Mob drop effort ordering failed");
+                }
+                if (catalog.quote("minecraft:torchflower").sell() <= catalog.quote("minecraft:poppy").sell()
+                        || catalog.quote("minecraft:pitcher_plant").sell() <= catalog.quote("minecraft:poppy").sell()) {
+                    throw new AssertionError("Rare sniffer plants lost their rarity");
+                }
                 long goldBuy = catalog.quote("minecraft:golden_pickaxe").buy();
                 long woodBuy = catalog.quote("minecraft:wooden_pickaxe").buy();
                 long goldStone = new ItemStack(Items.GOLDEN_PICKAXE).getMaxDamage() * 31L;
@@ -294,7 +332,7 @@ public final class MarketGameTest implements FabricClientGameTest {
                         "stick", "dirt", "sand", "gravel", "short_grass", "tall_grass", "dandelion", "poppy", "wheat_seeds",
                         "oak_sapling", "oak_leaves", "flint", "string", "feather", "leather", "beef", "porkchop", "bone",
                         "rotten_flesh", "sugar_cane", "sweet_berries", "cactus", "apple", "clay_ball", "snowball",
-                        "seagrass", "kelp", "lily_pad", "vine", "fern")) {
+                        "seagrass", "kelp", "lily_pad", "vine", "fern", "egg", "gunpowder", "spider_eye", "ender_pearl", "blaze_rod", "ghast_tear", "breeze_rod", "shulker_shell", "phantom_membrane", "totem_of_undying", "saddle", "sculk_catalyst", "torchflower", "torchflower_seeds", "pitcher_plant", "pitcher_pod", "armadillo_scute", "turtle_scute", "slime_ball", "iron_ingot", "wither_skeleton_skull", "nether_star", "elder_guardian_spawn_egg", "mutton", "prismarine_shard", "ink_sac", "glowstone_dust")) {
                     var quote = catalog.quote("minecraft:" + item);
                     PovertyCraft.LOGGER.info("Start test {} {}", item, quote == null ? "no quote"
                             : "sell=" + quote.sell() + " buy=" + quote.buy() + " source=" + quote.source());
